@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Pulse-Shmap — PulseChain forensics & liquidity mapping</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap">
+<style>
+:root{
+  --bg:#06080f;--panel:#0c1018;--panel2:#11151f;--line:#1c2433;
+  --txt:#e8edf6;--mut:#7c8aa3;--dim:#4a5568;
+  --pulse:#7b3ff2;--pulse2:#b06bff;--cyan:#23e0c8;--amber:#ffb23e;--red:#ff5d6c;--green:#2fe08a;
+  --mono:'JetBrains Mono',monospace;--sans:'Space Grotesk',sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:var(--bg);color:var(--txt);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+body{background:
+  radial-gradient(900px 500px at 85% -8%, rgba(123,63,242,.18), transparent 60%),
+  radial-gradient(700px 500px at 5% 105%, rgba(35,224,200,.10), transparent 55%), var(--bg);
+  min-height:100vh}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:1180px;margin:0 auto;padding:0 22px}
+.mono{font-family:var(--mono)}
+
+/* header */
+header{border-bottom:1px solid var(--line);position:sticky;top:0;z-index:10;
+  background:rgba(6,8,15,.82);backdrop-filter:blur(12px)}
+.hd{display:flex;align-items:center;gap:16px;padding:16px 0}
+.logo{display:flex;align-items:center;gap:12px}
+.orb{width:34px;height:34px;border-radius:50%;position:relative;
+  background:radial-gradient(circle at 35% 30%,var(--pulse2),var(--pulse) 55%,#3a1d77);
+  box-shadow:0 0 0 1px rgba(176,107,255,.4),0 0 24px rgba(123,63,242,.55)}
+.orb::after{content:"";position:absolute;inset:-7px;border-radius:50%;border:1px solid rgba(123,63,242,.35);
+  animation:ring 3.2s ease-in-out infinite}
+@keyframes ring{0%,100%{transform:scale(1);opacity:.5}50%{transform:scale(1.18);opacity:.15}}
+.brand b{font-weight:700;font-size:19px;letter-spacing:-.01em}
+.brand span{display:block;font-size:11px;color:var(--mut);letter-spacing:.14em;text-transform:uppercase;font-family:var(--mono)}
+.hd .sp{flex:1}
+.pill{font-family:var(--mono);font-size:11px;color:var(--cyan);border:1px solid rgba(35,224,200,.3);
+  background:rgba(35,224,200,.07);border-radius:999px;padding:6px 13px;display:flex;align-items:center;gap:7px}
+.dotlive{width:7px;height:7px;border-radius:50%;background:var(--cyan);box-shadow:0 0 8px var(--cyan);animation:bl 1.6s infinite}
+@keyframes bl{50%{opacity:.35}}
+
+/* hero */
+.hero{padding:52px 0 30px}
+.kick{font-family:var(--mono);font-size:12px;color:var(--pulse2);letter-spacing:.16em;text-transform:uppercase}
+h1{font-size:46px;font-weight:700;letter-spacing:-.02em;margin:14px 0 0;line-height:1.05}
+h1 .g{background:linear-gradient(100deg,var(--cyan),var(--pulse2));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.sub{color:var(--mut);font-size:18px;max-width:680px;margin-top:18px;line-height:1.55}
+.tags{display:flex;flex-wrap:wrap;gap:9px;margin-top:22px}
+.tag{font-family:var(--mono);font-size:12px;color:var(--mut);border:1px solid var(--line);border-radius:8px;padding:7px 12px;background:var(--panel)}
+.tag b{color:var(--txt)}
+
+/* section */
+.sec{margin:34px 0}
+.sec-h{display:flex;align-items:baseline;gap:12px;margin-bottom:16px}
+.sec-h h2{font-size:15px;font-family:var(--mono);font-weight:600;letter-spacing:.04em;color:var(--txt);text-transform:uppercase}
+.sec-h .ln{flex:1;height:1px;background:var(--line)}
+.sec-h .n{font-family:var(--mono);font-size:12px;color:var(--dim)}
+
+/* flagship trace card */
+.trace{background:linear-gradient(180deg,var(--panel),#080b12);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.trace .top{display:flex;align-items:center;gap:12px;padding:18px 22px;border-bottom:1px solid var(--line);
+  background:rgba(255,93,108,.05)}
+.trace .top .warn{font-family:var(--mono);font-size:12px;font-weight:700;color:var(--red);
+  border:1px solid rgba(255,93,108,.4);border-radius:7px;padding:5px 10px;background:rgba(255,93,108,.08)}
+.trace .top h3{font-size:16px;font-weight:600}
+.trace .top .sp{flex:1}
+.trace .top .meta{font-family:var(--mono);font-size:11px;color:var(--mut)}
+
+/* flow diagram */
+.flow{padding:30px 22px;display:flex;align-items:stretch;gap:0;overflow-x:auto}
+.node{flex:0 0 auto;min-width:178px;max-width:200px;background:var(--panel2);border:1px solid var(--line);
+  border-radius:13px;padding:14px 15px;position:relative}
+.node.op{border-color:rgba(176,107,255,.4)}
+.node.router{border-color:rgba(255,178,62,.4)}
+.node.dead{border-color:rgba(255,93,108,.45);background:rgba(255,93,108,.05)}
+.node .lbl{font-family:var(--mono);font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--dim);margin-bottom:7px}
+.node .ttl{font-size:14px;font-weight:600;line-height:1.25}
+.node .addr{font-family:var(--mono);font-size:11px;color:var(--cyan);margin-top:5px;word-break:break-all}
+.node .det{font-family:var(--mono);font-size:11px;color:var(--mut);margin-top:8px;line-height:1.5}
+.node .det b{color:var(--amber)}
+.node .tagx{display:inline-block;font-family:var(--mono);font-size:9.5px;margin-top:9px;padding:3px 7px;border-radius:5px;
+  background:rgba(123,63,242,.14);color:var(--pulse2);border:1px solid rgba(123,63,242,.3)}
+.arrow{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;width:62px;position:relative}
+.arrow .line{height:2px;width:100%;background:linear-gradient(90deg,var(--pulse),var(--cyan));position:relative;overflow:hidden;border-radius:2px}
+.arrow .line::after{content:"";position:absolute;top:0;left:-40%;width:40%;height:100%;
+  background:linear-gradient(90deg,transparent,#fff,transparent);animation:slide 1.8s linear infinite}
+@keyframes slide{to{left:120%}}
+.arrow .cap{font-family:var(--mono);font-size:9.5px;color:var(--mut);margin-top:7px;text-align:center;white-space:nowrap}
+.arrow.dead .line{background:linear-gradient(90deg,var(--amber),var(--red))}
+
+/* readout */
+.read{padding:0 22px 22px;display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.rc{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.rc h4{font-size:12px;font-family:var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin-bottom:9px}
+.rc p{font-size:13.5px;color:var(--txt);line-height:1.6}
+.rc p b{color:var(--cyan)}
+.rc .fp{font-family:var(--mono);font-size:13px;color:var(--amber);word-break:break-all}
+
+/* roadmap strip */
+.rm{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.rmc{background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:18px 18px}
+.rmc .ph{font-family:var(--mono);font-size:11px;color:var(--pulse2);letter-spacing:.08em}
+.rmc h4{font-size:15px;margin:8px 0 6px}
+.rmc p{font-size:12.5px;color:var(--mut);line-height:1.5}
+.rmc.on{border-color:rgba(35,224,200,.4);background:linear-gradient(180deg,rgba(35,224,200,.06),transparent)}
+.rmc.on .ph{color:var(--cyan)}
+.st{font-family:var(--mono);font-size:10px;margin-top:10px;padding:3px 8px;border-radius:5px;display:inline-block}
+.st.b{background:rgba(35,224,200,.12);color:var(--cyan)}
+.st.q{background:rgba(124,138,163,.12);color:var(--mut)}
+
+footer{border-top:1px solid var(--line);margin-top:46px;padding:24px 0;color:var(--dim);font-size:12px;font-family:var(--mono)}
+footer .wrap{display:flex;gap:16px;flex-wrap:wrap;align-items:center}
+@media(max-width:820px){.read,.rm{grid-template-columns:1fr}h1{font-size:34px}}
+</style></head>
+<body>
+<header><div class="wrap hd">
+  <div class="logo"><div class="orb"></div>
+    <div class="brand"><b>Pulse-Shmap</b><span>PulseChain Forensics</span></div></div>
+  <div class="sp"></div>
+  <div class="pill"><span class="dotlive"></span> engine wiring · phase 0</div>
+</div></header>
+
+<div class="wrap">
+  <section class="hero">
+    <div class="kick">Forensics · Chain analysis · Liquidity mapping</div>
+    <h1>See the chain the way<br><span class="g">price charts can't.</span></h1>
+    <p class="sub">An instrument for tracing money, mapping liquidity, and surfacing the <b>ghost infrastructure</b>
+      of forked Ethereum DeFi on PulseChain — the dead bridges, frozen lending markets, and unbacked stablecoins
+      (pDAI) being quietly operated, one transaction at a time.</p>
+    <div class="tags">
+      <span class="tag">chain <b>369 · PulseChain</b></span>
+      <span class="tag">focus <b>pDAI</b></span>
+      <span class="tag">data <b>RPC · Blockscout · PulseX subgraph</b></span>
+      <span class="tag">stance <b>neutral — shows the flows, you judge</b></span>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="sec-h"><h2>Flagship trace</h2><div class="ln"></div><div class="n">live evidence · decoded 2026-06-28</div></div>
+    <div class="trace">
+      <div class="top">
+        <span class="warn">⚠ GHOST INFRASTRUCTURE</span>
+        <h3>Forked Multichain bridge invoked — watchers frozen</h3>
+        <div class="sp"></div>
+        <div class="meta">tx 0x7e78…101b</div>
+      </div>
+      <div class="flow">
+        <div class="node op">
+          <div class="lbl">Operator · EOA</div>
+          <div class="ttl">Fingerprinted wallet</div>
+          <div class="addr">0xfdbe…1967</div>
+          <div class="det">vanity approval<br><b>1232132132132…</b></div>
+          <span class="tagx">clustered ✦</span>
+        </div>
+        <div class="arrow"><div class="line"></div><div class="cap">approve(WETH9)</div></div>
+        <div class="node router">
+          <div class="lbl">Router · Proxy</div>
+          <div class="ttl">AnyswapV4Router</div>
+          <div class="addr">0x6b7a…1522</div>
+          <div class="det">Multichain / AnySwap<br>holds forked <b>Aave</b> positions</div>
+        </div>
+        <div class="arrow"><div class="line"></div><div class="cap">anySwapOutUnderlying</div></div>
+        <div class="node">
+          <div class="lbl">Bridge-out</div>
+          <div class="ttl">100 anyUSDC → chain 56</div>
+          <div class="addr">→ BNB Smart Chain</div>
+          <div class="det">burns/locks on source<br>emits cross-chain msg</div>
+        </div>
+        <div class="arrow dead"><div class="line"></div><div class="cap">no validators</div></div>
+        <div class="node dead">
+          <div class="lbl">Destination</div>
+          <div class="ttl">⛔ Never honored</div>
+          <div class="det">Multichain collapsed 2023 —<br>watchers <b>frozen</b>. The
+            message goes <b>nowhere</b>.</div>
+        </div>
+      </div>
+      <div class="read">
+        <div class="rc"><h4>What's provable (on-chain fact)</h4>
+          <p>An EOA called Multichain's <b>anySwapOutUnderlying</b> to "bridge" 100 USDC to BNB Chain on
+            infrastructure whose off-chain validators are dead. The contract accepts the call and emits the
+            event; nothing on the other side will ever act on it.</p></div>
+        <div class="rc"><h4>Operator fingerprint</h4>
+          <p>The setup approval used a vanity amount —</p>
+          <p class="fp">1232132132132132111312321321</p>
+          <p style="color:var(--mut);font-size:12px;margin-top:8px">A behavioral signature. Every other approval
+            carrying this pattern clusters to the same operator across the chain.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="sec-h"><h2>Build roadmap</h2><div class="ln"></div><div class="n">personal tool → product</div></div>
+    <div class="rm">
+      <div class="rmc on"><div class="ph">Phase 0</div><h4>Data spike</h4>
+        <p>Typed RPC · Blockscout · subgraph clients. Auto-reproduce the flagship trace.</p>
+        <span class="st b">▸ building</span></div>
+      <div class="rmc"><div class="ph">Phase 1</div><h4>Forensic engine</h4>
+        <p>pDAI peg intel · LP-movement forensics · fund-flow tracing · operator clustering · dead-infra detector.</p>
+        <span class="st q">queued</span></div>
+      <div class="rmc"><div class="ph">Phase 2</div><h4>Visualization</h4>
+        <p>Liquidity-flow map (capital as energy) · Sankey traces · peg-depth heatmaps.</p>
+        <span class="st q">queued</span></div>
+      <div class="rmc"><div class="ph">Phase 3</div><h4>Productize</h4>
+        <p>Full ported tool suite wrapped in the visual layer — opened to the community.</p>
+        <span class="st q">queued</span></div>
+    </div>
+  </section>
+</div>
+
+<footer><div class="wrap">
+  <span>PULSE-SHMAP</span><span>· a Merritt Digital / Shmaptech instrument</span>
+  <span>· personal trading tool, productizing</span>
+</div></footer>
+</body></html>
